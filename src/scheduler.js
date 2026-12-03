@@ -30,6 +30,7 @@ export const DEFAULTS = {
   notify_success: false,
   ntfy_server: 'https://ntfy.sh',
   ntfy_topic: '',
+  ntfy_token: '',
   brevo_api_key: '',
   email_to: '',
   email_from: '',
