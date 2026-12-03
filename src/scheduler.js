@@ -17,6 +17,8 @@ const DEACTIVATE_RETRY = 5 * MIN;
 const DEACTIVATE_GIVE_UP = 12 * HOUR;
 const PREFLIGHT_LEAD = 3 * HOUR;
 const MONITOR_EVERY = HOUR;
+const RESTORE_CHECK_EVERY = 5 * MIN;
+const MAX_RESTORES_PER_PERIOD = 12;
 
 export const DEFAULTS = {
   enabled: true,
@@ -28,6 +30,7 @@ export const DEFAULTS = {
   deactivate_after_min: 15,
   max_sabbath_hours: 90,
   notify_success: false,
+  auto_restore: false, // rabbinic-approval feature: re-enable Sabbath mode if it drops out mid-period
   ntfy_server: 'https://ntfy.sh',
   ntfy_topic: '',
   ntfy_token: '',
@@ -148,7 +151,7 @@ export class Scheduler {
           await this.store.log('error', `Activation not confirmed for ${label} by candle lighting. No automatic action during the period.`, now);
           await this.setPeriod(p.id, { missed_logged: now }, now);
         }
-      } else if (ps.activated && now - (ps.last_monitor ?? 0) >= MONITOR_EVERY) {
+      } else if (ps.activated && now - (ps.last_monitor ?? 0) >= (this.s.auto_restore ? RESTORE_CHECK_EVERY : MONITOR_EVERY)) {
         await this.monitor(p, label, now);
       }
       return;
@@ -227,11 +230,22 @@ export class Scheduler {
   async monitor(p, label, now) {
     await this.setPeriod(p.id, { last_monitor: now }, now);
     try {
-      if (!(await this.hc.getSabbath(await this.haId()))) {
-        await this.store.log('warn', `Monitor: Sabbath mode reported OFF during ${label}. No automatic action.`, now);
-        await notifyOnce(this.store, this.s, `monitor:${p.id}`, 'Fridge: Sabbath mode found off during Shabbos/Yom Tov',
-          `During ${label} the fridge reported Sabbath mode as OFF. Nothing is switched on automatically during the period. If it happened on its own, check the fridge's Sabbath mode time limit.`, false, now);
+      const haId = await this.haId();
+      if (await this.hc.getSabbath(haId)) return;
+      const ps = (await this.store.get('state', {})).periods?.[p.id] ?? {};
+      // Fail-safe (opt-in): it was confirmed on earlier in this period, so switch it back on.
+      if (this.s.auto_restore && !ps.manual_override && (ps.restores ?? 0) < MAX_RESTORES_PER_PERIOD) {
+        await this.setPeriod(p.id, { restores: (ps.restores ?? 0) + 1 }, now);
+        const ok = await this.hc.setAndVerify(haId, true);
+        await this.store.log(ok ? 'warn' : 'error', `Fail-safe: Sabbath mode was found OFF during ${label} and ${ok ? 'has been switched back ON (verified)' : 'could NOT be switched back on'}.`, now);
+        await notify(this.store, this.s, ok ? 'Fridge: Sabbath mode restored' : 'URGENT - Fridge: Sabbath mode is off and could not be restored',
+          ok ? `During ${label} the fridge was found out of Sabbath mode (power cut or time limit?). The fail-safe switched it back on and the fridge confirmed it.`
+            : `During ${label} the fridge was found out of Sabbath mode and the fail-safe could not switch it back on. It will keep trying every 5 minutes.`, !ok, now);
+        return;
       }
+      await this.store.log('warn', `Monitor: Sabbath mode reported OFF during ${label}. No automatic action.`, now);
+      await notifyOnce(this.store, this.s, `monitor:${p.id}`, 'Fridge: Sabbath mode found off during Shabbos/Yom Tov',
+        `During ${label} the fridge reported Sabbath mode as OFF. Nothing is switched on automatically during the period (the fail-safe setting is off). If it happened on its own, check the fridge's Sabbath mode time limit.`, false, now);
     } catch (e) {
       await this.store.log('warn', `Monitor read failed during ${label}: ${describe(e)}`, now);
     }

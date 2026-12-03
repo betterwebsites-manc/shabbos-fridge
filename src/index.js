@@ -180,6 +180,7 @@ async function post(path, f, { store, settings, hc, sched }, origin) {
           deactivate_after_min: n('deactivate_after_min', 15, 0, 240),
           max_sabbath_hours: n('max_sabbath_hours', 90, 24, 200),
           notify_success: f.get('notify_success') === '1',
+          auto_restore: f.get('auto_restore') === '1',
           ntfy_topic: String(f.get('ntfy_topic') ?? '').trim().replace(/[^A-Za-z0-9_-]/g, ''),
           email_to: String(f.get('email_to') ?? '').trim(),
           email_from: String(f.get('email_from') ?? '').trim(),
@@ -414,6 +415,7 @@ ${upcoming.map((p) => {
 <tr><th>Phone alerts (ntfy)</th><td><input type="text" name="ntfy_topic" value="${h(settings.ntfy_topic)}" placeholder="e.g. shabbos-fridge-${crypto.randomUUID().slice(0, 8)}"><br><span class="muted">The topic your phone subscribes to in the ntfy app. Changing it means re-subscribing on your phone.</span>
 <br><input type="password" name="ntfy_token" placeholder="${settings.ntfy_token ? '•••••• (saved)' : 'ntfy access token (tk_…)'}"> ${settings.ntfy_token ? '<label><input type="checkbox" name="ntfy_token_clear" value="1"> remove</label>' : ''}<br><span class="muted">ntfy access token – from your free ntfy.sh account (Account → Access tokens).</span></td></tr>
 <tr><th>Email alerts (optional, Brevo)</th><td><input type="password" name="brevo_api_key" placeholder="${settings.brevo_api_key ? '•••••• (saved)' : 'Brevo API key'}"> ${settings.brevo_api_key ? '<label><input type="checkbox" name="brevo_clear" value="1"> remove</label>' : ''}<br><input type="email" name="email_to" value="${h(settings.email_to)}" placeholder="Send alerts to"><br><input type="email" name="email_from" value="${h(settings.email_from)}" placeholder="From (verified in Brevo)"></td></tr>
+<tr><th>Fail-safe: restore Sabbath mode</th><td><label><input type="checkbox" name="auto_restore" value="1" ${settings.auto_restore ? 'checked' : ''}> On</label><br><span class="muted">If Sabbath mode drops out during Shabbos/Yom Tov (e.g. after a power cut), switch it back on automatically. Checks every 5 minutes, only ever switches <b>on</b>, and alerts you each time. <b>Ask your rav before turning this on.</b></span></td></tr>
 <tr><th>Alert on every success</th><td><label><input type="checkbox" name="notify_success" value="1" ${settings.notify_success ? 'checked' : ''}> Yes</label></td></tr>
 </table><button>Save settings</button></form>
 
