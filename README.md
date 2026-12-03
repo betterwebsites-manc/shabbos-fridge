@@ -106,7 +106,7 @@ Many fridges leave Sabbath mode on their own after a fixed time, often 72 hours.
 | Fridge offline or home internet down | Alert 3 hours before, and again if activation fails. Switch it on manually. |
 | Home Connect access expires | A daily check alerts you. Click Reconnect. |
 | Hebcal unavailable | The last 13 months of times are kept. It never switches off early. |
-| Fridge drops out of Sabbath mode during Shabbos (e.g. power cut) | You get an alert. Nothing is switched on automatically during Shabbos. Ask your rav if you'd want otherwise. |
+| Fridge drops out of Sabbath mode during Shabbos (e.g. power cut) | By default you get an alert and nothing is switched on. There's an optional **fail-safe** setting that switches it back on automatically, checking every 5 minutes. It's off by default, so **ask your rav before turning it on**. |
 
 ## Costs
 None. Cloudflare's free plan easily covers this, and ntfy (app and account) and Home Connect developer access are free.
