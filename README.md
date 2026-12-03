@@ -28,7 +28,7 @@ You need:
 2. A smartphone, for alerts.
 3. About 30 minutes.
 
-You'll create three free accounts along the way: GitHub, Cloudflare and the Home Connect developer site.
+You'll create four free accounts along the way: GitHub, Cloudflare, the Home Connect developer site and ntfy (for phone alerts). None of them needs a card.
 
 ## Setup, step by step
 
@@ -36,6 +36,7 @@ You'll create three free accounts along the way: GitHub, Cloudflare and the Home
 - **GitHub:** sign up at [github.com/signup](https://github.com/signup).
 - **Cloudflare:** sign up at [dash.cloudflare.com/sign-up](https://dash.cloudflare.com/sign-up).
 - **Home Connect developer:** sign up at [developer.home-connect.com](https://developer.home-connect.com/). **Use the same email address as your Home Connect app.**
+- **ntfy:** sign up at [ntfy.sh/signup](https://ntfy.sh/signup). It's needed for phone alerts; step 4 explains.
 
 ### 2. Deploy
 Click the **Deploy to Cloudflare** button above.
@@ -108,7 +109,7 @@ Many fridges leave Sabbath mode on their own after a fixed time, often 72 hours.
 | Fridge drops out of Sabbath mode during Shabbos (e.g. power cut) | You get an alert. Nothing is switched on automatically during Shabbos. Ask your rav if you'd want otherwise. |
 
 ## Costs
-None. Cloudflare's free plan easily covers this, the ntfy app is free, and Home Connect developer access is free.
+None. Cloudflare's free plan easily covers this, and ntfy (app and account) and Home Connect developer access are free.
 
 ## Already have web hosting?
 There's a PHP version in the [`php`](php/) folder for normal web hosting with cron.
