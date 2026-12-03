@@ -54,7 +54,9 @@ async function hmac(env, store, data) {
     salt = [...crypto.getRandomValues(new Uint8Array(32))].map((b) => b.toString(16).padStart(2, '0')).join('');
     await store.put('salt', salt);
   }
-  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(env.ADMIN_PASSWORD + ':' + salt), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const auth = env.ADMIN_PASSWORD ? null : await store.get('auth');
+  const material = env.ADMIN_PASSWORD ?? auth?.hash ?? '';
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(material + ':' + salt), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   const sig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(data));
   return btoa(String.fromCharCode(...new Uint8Array(sig))).replace(/[+/=]/g, (c) => ({ '+': '-', '/': '_', '=': '' })[c]);
 }
@@ -64,6 +66,21 @@ function safeEqual(a, b) {
   let r = 0;
   for (let i = 0; i < a.length; i++) r |= a.charCodeAt(i) ^ b.charCodeAt(i);
   return r === 0;
+}
+
+async function pbkdf2(password, saltHex) {
+  const salt = new Uint8Array(saltHex.match(/../g).map((x) => parseInt(x, 16)));
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt, iterations: 100000, hash: 'SHA-256' }, key, 256);
+  return [...new Uint8Array(bits)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+const randHex = (n) => [...crypto.getRandomValues(new Uint8Array(n))].map((b) => b.toString(16).padStart(2, '0')).join('');
+
+async function checkPassword(env, store, password) {
+  if (env.ADMIN_PASSWORD) return safeEqual(password, env.ADMIN_PASSWORD);
+  const auth = await store.get('auth');
+  return !!auth && safeEqual(await pbkdf2(password, auth.salt), auth.hash);
 }
 
 function cookies(req) {
@@ -94,17 +111,31 @@ async function handle(req, env) {
   const url = new URL(req.url);
   const origin = url.origin;
   if (!env.DB) return page('Setup needed', '<p>The D1 database binding <code>DB</code> is missing. Redeploy using the Deploy to Cloudflare button.</p>');
-  if (!env.ADMIN_PASSWORD) return page('Setup needed', '<p>Set the <code>ADMIN_PASSWORD</code> secret in Cloudflare (Worker → Settings → Variables and Secrets), then reload.</p>');
-
   const ctx = await load(env, origin);
   const { store } = ctx;
+
+  // First run: no password yet -> create one (like a WordPress install).
+  if (!env.ADMIN_PASSWORD && !(await store.get('auth'))) {
+    if (url.pathname === '/setup' && req.method === 'POST') {
+      const f = await req.formData();
+      const pw = String(f.get('password') ?? '');
+      if (pw.length < 8) return setupPage('Use at least 8 characters.');
+      if (pw !== String(f.get('confirm') ?? '')) return setupPage("The two passwords don't match.");
+      if (await store.get('auth')) return redirect('/');
+      const salt = randHex(16);
+      await store.put('auth', { salt, hash: await pbkdf2(pw, salt), created: Date.now() });
+      await store.log('info', 'Dashboard password created.');
+      return redirect('/', { 'Set-Cookie': flashCookie('ok', 'Password created – now log in.') });
+    }
+    return setupPage();
+  }
 
   if (url.pathname === '/login' && req.method === 'POST') {
     const f = await req.formData();
     const st = await store.get('state', {});
     const fails = (st.login_fails ?? []).filter((t) => t > Date.now() - 15 * 60000);
     if (fails.length >= 5) return loginPage('Too many attempts. Try again in 15 minutes.');
-    if (safeEqual(String(f.get('password') ?? ''), env.ADMIN_PASSWORD)) {
+    if (await checkPassword(env, store, String(f.get('password') ?? ''))) {
       const exp = String(Date.now() + 12 * 3600000);
       const sig = await hmac(env, store, 'session:' + exp);
       return redirect('/', { 'Set-Cookie': `sf_session=${exp}.${sig}; Path=/; Max-Age=43200; Secure; HttpOnly; SameSite=Lax` });
@@ -245,10 +276,16 @@ function page(title, body, extraHeaders = {}) {
   });
 }
 
+function setupPage(err = '') {
+  return page('Shabbos Fridge – welcome', `<h1>Welcome to Shabbos Fridge</h1>
+<p>First, create a password for this dashboard. Write it down – you'll need it to log in.</p>${err ? `<p class="flash error">${h(err)}</p>` : ''}
+<form method="post" action="/setup" style="max-width:320px"><input type="password" name="password" placeholder="New password (8+ characters)" autofocus required minlength="8" style="width:100%;box-sizing:border-box"><input type="password" name="confirm" placeholder="Same password again" required style="width:100%;box-sizing:border-box;margin-top:8px"><button style="width:100%;margin-top:8px">Create password</button></form>`);
+}
+
 function loginPage(err = '') {
   return page('Shabbos Fridge', `<h1>Shabbos Fridge</h1>${err ? `<p class="flash error">${h(err)}</p>` : ''}
 <form method="post" action="/login" style="max-width:320px"><input type="password" name="password" placeholder="Password" autofocus required style="width:100%;box-sizing:border-box"><button style="width:100%;margin-top:8px">Log in</button></form>
-<p class="muted">Use the password you chose when you deployed.</p>`);
+<p class="muted">Use the password you created when you first opened this page.</p>`);
 }
 
 async function dashboard(req, { store, settings, hc, sched }, csrf, origin) {
