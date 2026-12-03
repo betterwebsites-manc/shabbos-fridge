@@ -1,0 +1,4 @@
+app/config.php
+app/storage/*
+!app/storage/.htaccess
+*.zip
