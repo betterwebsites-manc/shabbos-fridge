@@ -90,5 +90,16 @@ const long = [{ id: '2027-06-09T21:15', start: T('2027-06-09T20:15:00Z'), end: T
 // weekly summary on Thursday 19:00 London
 ({ s } = mk(per)); await s.tick(T('2026-12-03T19:05:00Z')); ok(sent.some((x) => String(x).includes('this week')), 'weekly summary Thursday evening');
 
+// fail-safe: off by default -> no command mid-period; on -> restores
+({ s, hc } = mk(per)); await s.tick(T('2026-12-04T15:07:00Z')); hc.on = false; hc.calls = [];
+await s.tick(T('2026-12-04T20:00:00Z')); ok(!hc.calls.includes('set:1') && !hc.on, 'fail-safe off: no restore mid-Shabbos');
+({ s, hc } = mk(per, { auto_restore: true })); await s.tick(T('2026-12-04T15:07:00Z')); hc.on = false; hc.calls = [];
+await s.tick(T('2026-12-04T20:00:00Z')); ok(hc.on && hc.calls.includes('set:1'), 'fail-safe on: restores Sabbath mode');
+hc.calls = []; await s.tick(T('2026-12-04T20:02:00Z')); ok(!hc.calls.length, 'fail-safe waits 5 min between checks');
+({ s, hc } = mk(per, { auto_restore: true })); hc.offline = true; await s.tick(T('2026-12-04T15:07:00Z')); hc.offline = false; hc.calls = [];
+await s.tick(T('2026-12-04T20:00:00Z')); ok(!hc.calls.includes('set:1'), 'fail-safe never does a first activation after candle lighting');
+({ s, hc } = mk(per, { auto_restore: true })); await s.tick(T('2026-12-04T15:07:00Z'));
+await s.tick(T('2026-12-05T17:13:00Z')); ok(!hc.on, 'still deactivates normally after Havdalah');
+
 console.log(fail ? `\n${fail} FAILED` : '\nALL PASSED');
 process.exit(fail ? 1 : 0);
