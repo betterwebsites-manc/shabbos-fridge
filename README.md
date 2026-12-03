@@ -44,14 +44,25 @@ Click the **Deploy to Cloudflare** button above.
 
 When it's finished, Cloudflare shows your web address, something like `https://shabbos-fridge.yourname.workers.dev`. Open it straight away. The first visit asks you to **create a dashboard password**, so write it down. Then log in.
 
-### 3. Set your location and alerts
+### 3. Choose your location
 On the dashboard, in **Settings**:
 - Choose your city, or enter its Geonames ID.
-- Check the candle-lighting minutes and Havdalah method match your community's calendar.
-- **Phone alerts:** install the free **ntfy** app ([iPhone](https://apps.apple.com/app/ntfy/id1625396347) / [Android](https://play.google.com/store/apps/details?id=io.heckel.ntfy)). Make up a hard-to-guess topic name such as `shabbos-fridge-k7x2p9`, type it into the dashboard, and subscribe to the same name in the app.
-- Click **Save settings**, then **Send test alert**. Your phone should buzz.
+- Check that the candle-lighting minutes and Havdalah method match your community's calendar.
+- Click **Save settings**. The **Upcoming** table fills in with your times.
 
-### 4. Register a Home Connect app
+### 4. Set up phone alerts (important)
+Alerts are how you find out in time if something goes wrong, for example the fridge being offline on Friday afternoon. **You only get them if you install the free ntfy app.** There's no account and no phone number.
+
+1. On the dashboard, click **Set up phone alerts**. It creates a private topic name for you, something like `shabbos-fridge-3f9a1c2b7d`.
+2. Install **ntfy** on your phone: [iPhone](https://apps.apple.com/app/ntfy/id1625396347) / [Android](https://play.google.com/store/apps/details?id=io.heckel.ntfy).
+3. Open ntfy, tap **+**, type your topic name exactly as the dashboard shows it, and tap **Subscribe**. Leave the server as ntfy.sh.
+4. Allow notifications when your phone asks.
+5. Click **Send test alert** on the dashboard. Your phone should buzz.
+6. Click **Yes, I got the alert**. Until you do, the dashboard shows alerts as *not confirmed*.
+
+To get alerts on another phone too, for example your spouse's, subscribe to the same topic there. Keep the topic name private, because anyone who knows it can read your alerts.
+
+### 5. Register a Home Connect app
 The dashboard shows these instructions with your exact details filled in.
 1. Go to [developer.home-connect.com → Register Application](https://developer.home-connect.com/applications/add).
 2. Fill in:
@@ -64,7 +75,7 @@ The dashboard shows these instructions with your exact details filled in.
 
 A new app can take up to 15 minutes to start working. If connecting fails, wait a bit and try again.
 
-### 5. Test it
+### 6. Test it
 - Click **Test connection**. It should show your fridge as online.
 - Click **Activate Sabbath mode** and check the fridge's display. Then click **Deactivate**.
 - Check **Upcoming** against your local Shabbos calendar.
