@@ -73,7 +73,7 @@ To get alerts on another phone too, for example your spouse's, subscribe to the 
 
 ### 5. Register a Home Connect app
 The dashboard shows these instructions with your exact details filled in.
-1. Go to [developer.home-connect.com → Register Application](https://developer.home-connect.com/applications/add).
+1. Go to [developer.home-connect.com → Register Application](https://developer.home-connect.com/application/add).
 2. Fill in:
    - **Application ID:** `shabbos-fridge`
    - **OAuth Flow:** Authorization Code Grant Flow
