@@ -355,7 +355,7 @@ ${lastAlertFailed ? `<p class="flash error">Last alert failed: ${h(st.alert_last
     setup = `<div class="box"><h2 style="margin-top:0;border:0">Setup</h2><ol>
 <li><b>Location</b> – choose your city in Settings below and save. ${settings.geonameid !== DEFAULTS.geonameid || cal.fetched_at ? '✅' : ''}</li>
 <li><b>Phone alerts</b> – follow the Phone alerts box. ${alertsOk ? '✅' : ''}</li>
-<li><b>Register a Home Connect app</b> – log in at <a href="https://developer.home-connect.com/applications/add" target="_blank" rel="noopener">developer.home-connect.com</a> (sign up free with the <i>same email as your Home Connect app</i>), click <b>Register Application</b> and enter:
+<li><b>Register a Home Connect app</b> – log in at <a href="https://developer.home-connect.com/application/add" target="_blank" rel="noopener">developer.home-connect.com</a> (sign up free with the <i>same email as your Home Connect app</i>), click <b>Register Application</b> and enter:
 <ul><li>Application ID: <code>shabbos-fridge</code></li><li>OAuth Flow: <b>Authorization Code Grant Flow</b></li><li>Home Connect User Account for Testing: your Home Connect email</li><li>Redirect URI: <code>${h(redirectUri)}</code></li></ul>
 Save, then click <b>Details</b> to see the Client ID and Client Secret. (New apps can take up to 15 minutes to start working.)</li>
 <li><b>Paste them here:</b>

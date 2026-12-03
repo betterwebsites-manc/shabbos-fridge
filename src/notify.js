@@ -4,29 +4,37 @@ export async function notify(store, s, title, body, urgent = false, now = Date.n
   const results = [];
   let lastError = null;
   if (s.ntfy_topic) {
-    try {
-      const server = (s.ntfy_server || 'https://ntfy.sh').replace(/\/$/, '');
-      const r = await fetch(`${server}/${encodeURIComponent(s.ntfy_topic)}`, {
-        method: 'POST',
-        headers: {
-          ...(s.ntfy_token ? { Authorization: 'Bearer ' + s.ntfy_token } : {}),
-          Title: asciiHeader(title),
-          Priority: urgent ? '5' : '3',
-          Tags: urgent ? 'warning' : 'candle',
-        },
-        body,
-      });
-      results.push(r.ok);
-      if (!r.ok) {
-        const hint = r.status === 429 && !s.ntfy_token ? ' (ntfy is limiting shared Cloudflare addresses – add a free ntfy access token in Settings)'
-          : r.status === 401 || r.status === 403 ? ' (ntfy access token rejected – check it in Settings)' : '';
-        await store.log('error', `ntfy failed: HTTP ${r.status}${hint}`, now);
-        lastError = `Phone alert failed (HTTP ${r.status})${hint}`;
+    // Cloudflare's shared addresses are sometimes refused by ntfy.sh (HTTP 429). Each retry
+    // usually leaves from a different address, so retry a few times before giving up.
+    const server = (s.ntfy_server || 'https://ntfy.sh').replace(/\/$/, '');
+    let ok = false, status = 0, errMsg = '';
+    for (let attempt = 1; attempt <= 5 && !ok; attempt++) {
+      try {
+        const r = await fetch(`${server}/${encodeURIComponent(s.ntfy_topic)}`, {
+          method: 'POST',
+          headers: {
+            ...(s.ntfy_token ? { Authorization: 'Bearer ' + s.ntfy_token } : {}),
+            Title: asciiHeader(title),
+            Priority: urgent ? '5' : '3',
+            Tags: urgent ? 'warning' : 'candle',
+          },
+          body,
+        });
+        ok = r.ok;
+        status = r.status;
+        if (r.status === 401 || r.status === 403) break; // bad token: retrying won't help
+      } catch (e) {
+        errMsg = e.message;
       }
-    } catch (e) {
-      results.push(false);
-      await store.log('error', 'ntfy failed: ' + e.message, now);
-      lastError = 'Phone alert failed: ' + e.message;
+      if (!ok && attempt < 5) await new Promise((res) => setTimeout(res, 1500 * attempt));
+    }
+    results.push(ok);
+    if (!ok) {
+      const hint = status === 429 && !s.ntfy_token ? ' (add a free ntfy access token in Settings)'
+        : status === 401 || status === 403 ? ' (ntfy access token rejected – check it in Settings)' : '';
+      const m = status ? `HTTP ${status}${hint}` : errMsg;
+      await store.log('error', `ntfy failed after retries: ${m}`, now);
+      lastError = `Phone alert failed: ${m}`;
     }
   }
   if (s.brevo_api_key && s.email_to && s.email_from) {
