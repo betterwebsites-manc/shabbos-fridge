@@ -11,12 +11,5 @@
   },
   "devDependencies": {
     "wrangler": "^4.0.0"
-  },
-  "cloudflare": {
-    "bindings": {
-      "ADMIN_PASSWORD": {
-        "description": "Choose a password for your Shabbos Fridge dashboard. You'll use it to log in."
-      }
-    }
   }
 }

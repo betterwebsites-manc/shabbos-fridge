@@ -40,10 +40,9 @@ You'll create three free accounts along the way: GitHub, Cloudflare and the Home
 ### 2. Deploy
 Click the **Deploy to Cloudflare** button above.
 - Connect your GitHub account when asked. This copies the project into your GitHub.
-- When asked for **ADMIN_PASSWORD**, choose a password for your dashboard and write it down.
-- Click **Deploy** and wait a minute or two.
+- Leave the other settings as they are and click **Deploy**. Wait a minute or two.
 
-When it's finished, Cloudflare shows your web address, something like `https://shabbos-fridge.yourname.workers.dev`. Open it and log in with your password.
+When it's finished, Cloudflare shows your web address, something like `https://shabbos-fridge.yourname.workers.dev`. Open it straight away. The first visit asks you to **create a dashboard password**, so write it down. Then log in.
 
 ### 3. Set your location and alerts
 On the dashboard, in **Settings**:
@@ -99,7 +98,7 @@ There's a PHP version in the [`php`](php/) folder for normal web hosting with cr
 ```
 npm install
 npm test              # unit tests
-npx wrangler dev      # local dev; put ADMIN_PASSWORD in .dev.vars
+npx wrangler dev      # local dev (optional: ADMIN_PASSWORD in .dev.vars overrides the dashboard password)
 ```
 Code: `src/calendar.js` (Hebcal → merged periods), `src/scheduler.js` (decisions and safety rules), `src/homeconnect.js` (API), `src/index.js` (dashboard and cron entry point).
 
