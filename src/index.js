@@ -188,6 +188,7 @@ async function post(path, f, { store, settings, hc, sched }, origin) {
         if (key && !key.startsWith('••')) next.brevo_api_key = key;
         if (f.get('brevo_clear') === '1') next.brevo_api_key = '';
         await store.put('settings', next);
+        if (next.ntfy_topic !== settings.ntfy_topic || next.email_to !== settings.email_to) await store.update('state', (st) => ({ ...st, alert_confirmed: null }));
         await store.log('info', 'Settings saved.', now);
         await refreshCalendar(store, next, now);
         return redirect('/', { 'Set-Cookie': flashCookie('ok', 'Settings saved.') });
@@ -219,6 +220,13 @@ async function post(path, f, { store, settings, hc, sched }, origin) {
         } else if (a === 'test_alert') {
           const ok = await notify(store, settings, 'Shabbos Fridge test alert', 'If you can read this, alerts will reach you.', false, now);
           msg = ok ? ['ok', 'Test alert sent. Check your phone / inbox.'] : ['error', 'No alert could be sent. Set up ntfy or email below.'];
+        } else if (a === 'start_alerts') {
+          if (!settings.ntfy_topic) await store.put('settings', { ...settings, ntfy_topic: 'shabbos-fridge-' + randHex(5) });
+          msg = ['ok', 'Your alert channel is ready – follow the steps in the Phone alerts box.'];
+        } else if (a === 'confirm_alert') {
+          await store.update('state', (st) => ({ ...st, alert_confirmed: now }));
+          await store.log('info', 'Alerts confirmed as received.', now);
+          msg = ['ok', 'Great – alerts are confirmed working.'];
         } else if (a === 'refresh') {
           const r = await refreshCalendar(store, settings, now, true);
           msg = r.ok ? ['ok', 'Calendar refreshed.'] : ['error', 'Calendar refresh failed: ' + r.error];
@@ -320,12 +328,25 @@ async function dashboard(req, { store, settings, hc, sched }, csrf, origin) {
   const logLine = (l) => `${fmt(l.t, tz)} [${l.level.toUpperCase()}] ${l.msg}`;
   const redirectUri = origin + '/callback';
   const alertsSet = !!settings.ntfy_topic || !!(settings.brevo_api_key && settings.email_to);
+  const alertsOk = alertsSet && !!st.alert_confirmed;
+  const topic = settings.ntfy_topic;
+  const alertBox = alertsOk ? '' : `<div class="box"><h2 style="margin-top:0;border:0">📱 Phone alerts – set up now</h2>
+<p>If anything goes wrong before Shabbos (for example the fridge is offline), you get an alert on your phone in time to switch Sabbath mode on yourself. <b>You only get alerts if you install the free ntfy app and subscribe</b> – there's no account or phone number.</p>
+${topic ? `<ol>
+<li><b>Install the ntfy app</b>: <a href="https://apps.apple.com/app/ntfy/id1625396347" target="_blank" rel="noopener">iPhone</a> · <a href="https://play.google.com/store/apps/details?id=io.heckel.ntfy" target="_blank" rel="noopener">Android</a></li>
+<li><b>Open it, tap +</b> and type this topic name exactly (leave the server as ntfy.sh), then tap <b>Subscribe</b>:<br><code style="font-size:16px">${h(topic)}</code><br><span class="muted">On your phone you can instead tap <a href="ntfy://ntfy.sh/${h(topic)}">this link</a> after installing the app.</span></li>
+<li><b>Allow notifications</b> when your phone asks.</li>
+<li><b>Test it:</b> <form class="inline" method="post" action="/action">${field('test_alert')}<button>Send test alert</button></form></li>
+<li><b>Did it arrive?</b> <form class="inline" method="post" action="/action">${field('confirm_alert')}<button>Yes, I got the alert</button></form></li>
+</ol><p class="muted">Want alerts on another phone too (e.g. your spouse's)? Subscribe to the same topic there. Keep the topic private – anyone who knows it can read your alerts.</p>`
+    : `<form method="post" action="/action">${field('start_alerts')}<button>Set up phone alerts</button></form>`}</div>`;
 
   // ---- setup guide
   let setup = '';
   if (!ready) {
     setup = `<div class="box"><h2 style="margin-top:0;border:0">Setup</h2><ol>
-<li><b>Location and alerts</b> – fill in the Settings section below and save. ${alertsSet ? '✅' : ''}</li>
+<li><b>Location</b> – choose your city in Settings below and save. ${settings.geonameid !== DEFAULTS.geonameid || cal.fetched_at ? '✅' : ''}</li>
+<li><b>Phone alerts</b> – follow the Phone alerts box. ${alertsOk ? '✅' : ''}</li>
 <li><b>Register a Home Connect app</b> – log in at <a href="https://developer.home-connect.com/applications/add" target="_blank" rel="noopener">developer.home-connect.com</a> (sign up free with the <i>same email as your Home Connect app</i>), click <b>Register Application</b> and enter:
 <ul><li>Application ID: <code>shabbos-fridge</code></li><li>OAuth Flow: <b>Authorization Code Grant Flow</b></li><li>Home Connect User Account for Testing: your Home Connect email</li><li>Redirect URI: <code>${h(redirectUri)}</code></li></ul>
 Save, then click <b>Details</b> to see the Client ID and Client Secret. (New apps can take up to 15 minutes to start working.)</li>
@@ -341,6 +362,7 @@ Save, then click <b>Details</b> to see the Client ID and Client Secret. (New app
   const body = `<h1>Shabbos Fridge <span class="muted">· ${h(fmt(now, tz))}${cal.location ? ' · ' + h(cal.location) : ''}</span></h1>
 ${flash ? `<div class="flash ${flash[0] === 'ok' ? 'ok' : 'error'}">${h(flash[1])}</div>` : ''}
 ${setup}
+${alertBox}
 <h2>Status</h2>
 <table class="k">
 <tr><th>Home Connect</th><td>${ready ? badge(true, 'Connected') : badge(false, '', tok.revoked ? 'Access expired – reconnect' : 'Not connected')}${live.error ? `<br><span class="b bad">${h(live.error)}</span>` : ''}</td></tr>
@@ -351,7 +373,7 @@ ${setup}
 <tr><th>Last automation</th><td>${st.last_success ? h(fmt(st.last_success.t, tz) + ' – ' + st.last_success.what) : '—'}</td></tr>
 <tr><th>Automatic scheduling</th><td>${badge(settings.enabled, 'On', 'Off')}</td></tr>
 <tr><th>Scheduler</th><td>${cronAgo == null ? badge(false, '', 'Not run yet (runs every minute)') : cronAgo <= 7 ? badge(true, 'Running') : badge(false, '', `Stalled – last ran ${cronAgo} min ago`)}</td></tr>
-<tr><th>Alerts</th><td>${alertsSet ? badge(true, [settings.ntfy_topic && 'Phone (ntfy)', settings.brevo_api_key && 'Email'].filter(Boolean).join(' + ')) : badge(false, '', 'Not set up')}</td></tr>
+<tr><th>Alerts</th><td>${alertsOk ? badge(true, [settings.ntfy_topic && 'Phone (ntfy)', settings.brevo_api_key && 'Email'].filter(Boolean).join(' + ') + ' – working') : alertsSet ? badge(false, '', 'Not confirmed yet – see Phone alerts box') : badge(false, '', 'Not set up')}</td></tr>
 <tr><th>Calendar</th><td>${cal.fetched_at ? `Updated ${h(fmt(cal.fetched_at, tz))}` : badge(false, '', 'Not loaded yet')}${cal.last_error && (cal.last_attempt ?? 0) > (cal.fetched_at ?? 0) ? `<br><span class="b bad">${h(cal.last_error)}</span>` : ''}</td></tr>
 </table>
 
@@ -381,7 +403,7 @@ ${upcoming.map((p) => {
 <tr><th>Switch on before candle lighting</th><td><input type="number" name="activate_before_min" value="${settings.activate_before_min}"> minutes</td></tr>
 <tr><th>Switch off after Havdalah</th><td><input type="number" name="deactivate_after_min" value="${settings.deactivate_after_min}"> minutes</td></tr>
 <tr><th>Fridge's Sabbath mode time limit</th><td><input type="number" name="max_sabbath_hours" value="${settings.max_sabbath_hours}"> hours <span class="muted">(you'll be warned if a period is longer)</span></td></tr>
-<tr><th>Phone alerts (ntfy)</th><td><input type="text" name="ntfy_topic" value="${h(settings.ntfy_topic)}" placeholder="e.g. shabbos-fridge-${crypto.randomUUID().slice(0, 8)}"><br><span class="muted">Install the free <b>ntfy</b> app, tap + and subscribe to the same topic name. Make it hard to guess – anyone who knows it can read your alerts.</span></td></tr>
+<tr><th>Phone alerts (ntfy)</th><td><input type="text" name="ntfy_topic" value="${h(settings.ntfy_topic)}" placeholder="e.g. shabbos-fridge-${crypto.randomUUID().slice(0, 8)}"><br><span class="muted">The topic your phone subscribes to in the ntfy app. Changing it means re-subscribing on your phone.</span></td></tr>
 <tr><th>Email alerts (optional, Brevo)</th><td><input type="password" name="brevo_api_key" placeholder="${settings.brevo_api_key ? '•••••• (saved)' : 'Brevo API key'}"> ${settings.brevo_api_key ? '<label><input type="checkbox" name="brevo_clear" value="1"> remove</label>' : ''}<br><input type="email" name="email_to" value="${h(settings.email_to)}" placeholder="Send alerts to"><br><input type="email" name="email_from" value="${h(settings.email_from)}" placeholder="From (verified in Brevo)"></td></tr>
 <tr><th>Alert on every success</th><td><label><input type="checkbox" name="notify_success" value="1" ${settings.notify_success ? 'checked' : ''}> Yes</label></td></tr>
 </table><button>Save settings</button></form>
