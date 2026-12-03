@@ -1,0 +1,22 @@
+{
+  "name": "shabbos-fridge",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Automatically switch Sabbath mode on a Home Connect fridge before candle lighting and off after Havdalah.",
+  "type": "module",
+  "scripts": {
+    "deploy": "wrangler deploy",
+    "dev": "wrangler dev --test-scheduled",
+    "test": "node test/test.js"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  },
+  "cloudflare": {
+    "bindings": {
+      "ADMIN_PASSWORD": {
+        "description": "Choose a password for your Shabbos Fridge dashboard. You'll use it to log in."
+      }
+    }
+  }
+}
