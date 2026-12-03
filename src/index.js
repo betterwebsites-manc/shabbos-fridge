@@ -222,7 +222,8 @@ async function post(path, f, { store, settings, hc, sched }, origin) {
           msg = ['ok', `Connection OK: ${ap.brand ?? ''} ${ap.enumber ?? ''} is ${ap.connected ? 'online' : 'OFFLINE'}${on === null ? '' : `, Sabbath mode ${on ? 'ON' : 'OFF'}`}.`];
         } else if (a === 'test_alert') {
           const ok = await notify(store, settings, 'Shabbos Fridge test alert', 'If you can read this, alerts will reach you.', false, now);
-          msg = ok ? ['ok', 'Test alert sent. Check your phone / inbox.'] : ['error', 'No alert could be sent. Set up ntfy or email below.'];
+          const err = (await store.get('state', {})).alert_last?.error;
+          msg = ok ? ['ok', 'Test alert sent. Check your phone / inbox.'] : ['error', 'The test alert could NOT be sent: ' + (err ?? 'set up phone alerts first.')];
         } else if (a === 'start_alerts') {
           if (!settings.ntfy_topic) await store.put('settings', { ...settings, ntfy_topic: 'shabbos-fridge-' + randHex(5) });
           msg = ['ok', 'Your alert channel is ready – follow the steps in the Phone alerts box.'];
