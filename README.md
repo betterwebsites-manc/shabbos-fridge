@@ -111,6 +111,11 @@ Many fridges leave Sabbath mode on their own after a fixed time, often 72 hours.
 ## Costs
 None. Cloudflare's free plan easily covers this, and ntfy (app and account) and Home Connect developer access are free.
 
+## Questions, feedback and tested fridges
+- **Does it work with your fridge?** Add your model to the [tested fridges list](https://github.com/betterwebsites-manc/shabbos-fridge/discussions/1). It helps others know what works.
+- **Problem or question?** Ask in [Discussions → Q&A](https://github.com/betterwebsites-manc/shabbos-fridge/discussions/categories/q-a).
+- **Using it?** Please ⭐ **star** this page (top right). It shows how many people it's helping.
+
 ## Already have web hosting?
 There's a PHP version in the [`php`](php/) folder for normal web hosting with cron.
 
