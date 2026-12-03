@@ -338,7 +338,7 @@ ${topic ? `<ol>
 <li><b>Allow notifications</b> when your phone asks.</li>
 <li><b>Test it:</b> <form class="inline" method="post" action="/action">${field('test_alert')}<button>Send test alert</button></form></li>
 <li><b>Did it arrive?</b> <form class="inline" method="post" action="/action">${field('confirm_alert')}<button>Yes, I got the alert</button></form></li>
-</ol><p class="muted">Want alerts on another phone too (e.g. your spouse's)? Subscribe to the same topic there. Keep the topic private – anyone who knows it can read your alerts.</p>`
+</ol><p class="muted"><b>No alert?</b> Open the topic in the ntfy app. If it's empty, the name doesn't match – remove it and add it again, copying the name above (all lowercase). If messages are listed but your phone didn't buzz, allow notifications for ntfy in your phone's settings (Android: also set Battery to Unrestricted).</p><p class="muted">Want alerts on another phone too (e.g. your spouse's)? Subscribe to the same topic there. Keep the topic private – anyone who knows it can read your alerts.</p>`
     : `<form method="post" action="/action">${field('start_alerts')}<button>Set up phone alerts</button></form>`}</div>`;
 
   // ---- setup guide
