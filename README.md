@@ -60,6 +60,10 @@ Alerts are how you find out in time if something goes wrong, for example the fri
 5. Click **Send test alert** on the dashboard. Your phone should buzz.
 6. Click **Yes, I got the alert**. Until you do, the dashboard shows alerts as *not confirmed*.
 
+**No alert arrived?** Open the topic in the ntfy app.
+- **Empty list:** the topic name doesn't match exactly. Delete the subscription and add it again, copying the name from the dashboard. It's all lowercase.
+- **Messages listed but no buzz:** notifications are blocked. On iPhone go to Settings → Notifications → ntfy → Allow Notifications. On Android go to Settings → Apps → ntfy → allow notifications, and set Battery to *Unrestricted*.
+
 To get alerts on another phone too, for example your spouse's, subscribe to the same topic there. Keep the topic name private, because anyone who knows it can read your alerts.
 
 ### 5. Register a Home Connect app
