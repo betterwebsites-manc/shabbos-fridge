@@ -57,8 +57,12 @@ Alerts are how you find out in time if something goes wrong, for example the fri
 2. Install **ntfy** on your phone: [iPhone](https://apps.apple.com/app/ntfy/id1625396347) / [Android](https://play.google.com/store/apps/details?id=io.heckel.ntfy).
 3. Open ntfy, tap **+**, type your topic name exactly as the dashboard shows it, and tap **Subscribe**. Leave the server as ntfy.sh.
 4. Allow notifications when your phone asks.
-5. Click **Send test alert** on the dashboard. Your phone should buzz.
-6. Click **Yes, I got the alert**. Until you do, the dashboard shows alerts as *not confirmed*.
+5. **Create a free ntfy account and access token.** This is needed because ntfy limits messages coming from Cloudflare's shared servers.
+   - Sign up at [ntfy.sh/signup](https://ntfy.sh/signup).
+   - Go to [Account](https://ntfy.sh/account) → **Access tokens** → **Create access token**.
+   - Copy the token (it starts with `tk_`), paste it into **ntfy access token** in the dashboard's Settings, and save.
+6. Click **Send test alert** on the dashboard. Your phone should buzz.
+7. Click **Yes, I got the alert**. Until you do, the dashboard shows alerts as *not confirmed*. If an alert ever fails to send, the dashboard shows it in red.
 
 **No alert arrived?** Open the topic in the ntfy app.
 - **Empty list:** the topic name doesn't match exactly. Delete the subscription and add it again, copying the name from the dashboard. It's all lowercase.
